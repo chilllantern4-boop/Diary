@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 Locked Christmas Diary 🎄</title>
+<style>
+    :root {
+        --bg: #f2f8f9;
+        --card: #fffbf0;
+        --accent: #a00d28; /* Christmas Red */
+        --accent-light: #ff4b69; /* Light Red */
+        --border: #ffd7d7;
+        --button-bg: #007e34; /* Christmas Green */
+        --button-hover-bg: #28a745;
+        --text-color: #2c3e50;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        font-family: 'Arial', sans-serif;
+        background: url('https://www.transparenttextures.com/patterns/wood-pattern.png'), linear-gradient(to right, #ffcccb, #ffd700);
+        background-size: 100%, cover;
+        background-repeat: repeat;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        color: var(--text-color);
+    }
+
+    #container {
+        background: var(--card);
+        width: 100%;
+        max-width: 500px;
+        padding: 20px;
+        border-radius: 14px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+        border: 5px solid #ffcccb;
+        position: relative;
+    }
+
+    h2 {
+        margin: 0 0 15px;
+        text-align: center;
+        color: var(--accent);
+        font-size: 2rem;
+        font-weight: bold;
+        text-shadow: 1px 1px 3px rgba(255, 255, 255, 0.7);
+    }
+
+    input, textarea, button {
+        width: 100%;
+        padding: 14px;
+        border-radius: 8px;
+        font-size: 1.05rem;
+        border: 1px solid var(--border);
+    }
+
+    textarea {
+        height: 300px;
+        resize: none;
+        background: #fffdf9;
+        font-size: 1rem;
+    }
+
+    button {
+        margin-top: 8px;
+        background: var(--button-bg);
+        border: none;
+        color: white;
+        font-weight: bold;
+        transition: 0.2s;
+        box-shadow: 0 6px 10px rgba(0,0,0,0.1);
+    }
+
+    button:hover {
+        background: var(--button-hover-bg);
+    }
+
+    #lockedMessage {
+        text-align: center;
+        color: var(--accent);
+        margin-bottom: 15px;
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+
+    #noteList {
+        margin-top: 20px;
+        padding: 0;
+        list-style-type: none;
+    }
+
+    #noteList li {
+        padding: 12px;
+        background: #ffebd2;
+        margin: 6px 0;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.2s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    #noteList li:hover {
+        background: #ffd3b3;
+    }
+
+    .favorite {
+        color: gold;
+        cursor: pointer;
+    }
+
+    .delete {
+        color: red;
+        cursor: pointer;
+    }
+
+    .adminSettings {
+        display: none;
+        margin-top: 20px;
+        padding: 20px;
+        background: #fffaf5;
+        border-radius: 10px;
+        box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+    }
+
+    .candy-cane {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        width: 40px;
+        height: 40px;
+        background-image: url('https://www.clker.com/cliparts/d/n/3/J/Z/Z/candy-cane-md.png');
+        background-size: cover;
+    }
+
+    @media (max-width: 480px) {
+        h2 { font-size: 1.5rem; }
+        textarea { height: 240px; }
+        button, input { font-size: 1rem; padding: 12px; }
+        #container { padding: 18px; }
+    }
+</style>
+</head>
+<body>
+
+<div id="container">
+    <div class="candy-cane"></div>
+    <h2>🎄 My Locked Christmas Diary 🎄</h2>
+
+    <div id="lockScreen">
+        <p id="lockedMessage">Enter your password:</p>
+        <input id="passwordInput" type="password" placeholder="Password">
+        <button onclick="unlockDiary()">Unlock</button>
+    </div>
+
+    <div id="diaryScreen" style="display:none;">
+        <h3>Create New Note</h3>
+        <textarea id="diaryText" placeholder="Write your Christmas secrets here..."></textarea>
+        <button onclick="saveDiary()">Save New Note</button>
+
+        <h3>Your Notes</h3>
+        <ul id="noteList">
+            <!-- Dynamic notes list will go here -->
+        </ul>
+        
+        <button onclick="lockDiary()">Lock</button>
+        <div>
+            <input type="text" id="adminInput" placeholder="Enter 'adminmode' to access settings" oninput="checkAdminPhrase()">
+        </div>
+        <div id="adminSettings" class="adminSettings">
+            <h4>🔐 Admin Settings</h4>
+            <label for="newPassword">Change Password: </label>
+            <input type="password" id="newPassword" placeholder="New Password">
+            <button onclick="changePassword()">Change Password</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPassword = "secret123"; // The default password
+let notes = JSON.parse(localStorage.getItem("notes")) || {};  // Load saved notes
+
+// Load saved notes into the list
+function loadNotesList() {
+    const noteList = document.getElementById("noteList");
+    noteList.innerHTML = "";  // Clear current list
+
+    Object.keys(notes).forEach((noteTitle) => {
+        const li = document.createElement("li");
+
+        const note = notes[noteTitle];
+        li.innerHTML = `
+            <span class="noteTitle">${noteTitle}</span>
+            <span class="favorite" onclick="toggleFavorite('${noteTitle}')">${note.favorite ? '⭐' : '☆'}</span>
+            <span class="delete" onclick="deleteNote('${noteTitle}')">🗑️</span>
+        `;
+        
+        // On click, open the note for editing directly in the text area
+        li.onclick = () => openNoteInEditor(noteTitle);
+        noteList.appendChild(li);
+    });
+}
+
+// Unlock the diary
+function unlockDiary() {
+    const entered = document.getElementById("passwordInput").value;
+    if (entered === currentPassword) {
+        showDiary();
+    } else {
+        alert("Incorrect password!");
+    }
+}
+
+// Show the diary screen
+function showDiary() {
+    document.getElementById("lockScreen").style.display = "none";
+    document.getElementById("diaryScreen").style.display = "block";
+    loadNotesList();  // Load notes when diary is unlocked
+}
+
+// Save new note
+function saveDiary() {
+    const noteTitle = prompt("Enter title for your note:");
+    if (!noteTitle) {
+        alert("Note title cannot be empty!");
+        return;
+    }
+
+    const noteContent = document.getElementById("diaryText").value;
+    if (!noteContent) {
+        alert("Note content cannot be empty!");
+        return;
+    }
+
+    // Save note
+    notes[noteTitle] = { content: noteContent, favorite: false };
+    localStorage.setItem("notes", JSON.stringify(notes));
+
+    alert("Note saved!");
+    document.getElementById("diaryText").value = "";  // Clear text area
+    loadNotesList();  // Refresh notes list
+}
+
+// Open existing note for editing
+function openNoteInEditor(noteTitle) {
+    const note = notes[noteTitle];
+    document.getElementById("diaryText").value = note.content;
+    document.getElementById("diaryText").setAttribute("data-note-title", noteTitle);
+}
+
+// Save the updated note
+document.getElementById("diaryText").addEventListener("input", function() {
+    const noteTitle = document.getElementById("diaryText").getAttribute("data-note-title");
+    if (noteTitle) {
+        notes[noteTitle].content = this.value;
+        localStorage.setItem("notes", JSON.stringify(notes));
+    }
+});
+
+// Toggle favorite status of a note
+function toggleFavorite(noteTitle) {
+    notes[noteTitle].favorite = !notes[noteTitle].favorite;
+    localStorage.setItem("notes", JSON.stringify(notes));
+    loadNotesList();  // Refresh notes list
+}
+
+// Delete a note
+function deleteNote(noteTitle) {
+    if (confirm(`Are you sure you want to delete the note titled "${noteTitle}"?`)) {
+        delete notes[noteTitle];
+        localStorage.setItem("notes", JSON.stringify(notes));
+        loadNotesList();  // Refresh notes list
+        alert("Note deleted!");
+    }
+}
+
+// Lock the diary
+function lockDiary() {
+    document.getElementById("diaryScreen").style.display = "none";
+    document.getElementById("lockScreen").style.display = "block";
+}
+
+// Check if admin phrase is typed correctly
+function checkAdminPhrase() {
+    const adminInput = document.getElementById("adminInput").value;
+    if (adminInput === "adminmode") {
+        document.getElementById("adminSettings").style.display = "block";
+    } else {
+        document.getElementById("adminSettings").style.display = "none";
+    }
+}
+
+// Change the password
+function changePassword() {
+    const newPassword = document.getElementById("newPassword").value;
+    if (newPassword && newPassword !== currentPassword) {
+        currentPassword = newPassword;
+        alert("Password changed successfully!");
+        document.getElementById("adminInput").value = ""; // Reset the admin phrase field
+        document.getElementById("adminSettings").style.display = "none"; // Hide the settings
+    } else {
+        alert("Please enter a valid new password!");
+    }
+}
+</script>
+
+</body>
+</html>
